@@ -1,0 +1,7 @@
+Offline text and data tools in one app, plus shortcuts that run several tools in a row.
+
+Tools: Base64, Base32, Base58, Hex, URL and HTML encoding; hashes, HMAC, BLAKE and SHA-3; Argon2, bcrypt and scrypt; AES-GCM with a password; PBKDF2; JSON format and compare; JWT viewer; ECDSA; GZIP and DEFLATE; QR code creation and scanning; text utilities; random value generators.
+
+Shortcuts can be placed on the home screen and started from the share menu. Saved QR codes are stored encrypted with a key held in the Android Keystore.
+
+The app has no network access. The camera is used only to scan QR codes.

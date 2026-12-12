@@ -1,0 +1,1 @@
+Offline text tools, QR codes and shortcuts that chain them.
