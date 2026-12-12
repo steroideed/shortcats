@@ -1,34 +1,33 @@
 name: release
 
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
-    inputs:
-      tag:
-        required: true
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  group: release
 
 jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          fetch-depth: 0
 
-      - name: version
+      - name: tag
         run: |
           VN=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -n1)
-          [ "v$VN" = "$TAG" ]
+          VC=$(sed -n 's/.*android:versionCode="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -n1)
+          test -n "$VN" && test -n "$VC"
+          echo "TAG=v$VN" >> "$GITHUB_ENV"
+          echo "VC=$VC" >> "$GITHUB_ENV"
+          if git rev-parse -q --verify "refs/tags/v$VN" > /dev/null; then
+            git diff --quiet "v$VN" HEAD -- . ':!.github'
+          fi
 
       - uses: actions/setup-java@v4
         with:
@@ -66,8 +65,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view "$TAG" > /dev/null 2>&1; then
+          CL="fastlane/metadata/android/en-US/changelogs/$VC.txt"
+          N="$RUNNER_TEMP/notes.md"
+          {
+            [ -f "$CL" ] && cat "$CL"
+            printf '\nSHA-256\n\n```\n'
+            cat "Shortcats-$TAG.apk.sha256"
+            printf '```\n'
+          } > "$N"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file "$N"
+          else
             case "$TAG" in *-*) F="--prerelease" ;; *) F="" ;; esac
-            gh release create "$TAG" --title "$TAG" --generate-notes $F
+            gh release create "$TAG" --title "$TAG" --notes-file "$N" --target "$GITHUB_SHA" $F
           fi
           gh release upload "$TAG" "Shortcats-$TAG.apk" "Shortcats-$TAG.apk.sha256" --clobber
